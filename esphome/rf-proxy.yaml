@@ -1,0 +1,33 @@
+# ESP32 DevKit V1 + CC1101 RF proxy. Include from the device configuration.
+# Reuse existing SPI and remote components when migrating from legacy firmware.
+spi:
+  clk_pin: GPIO18
+  miso_pin: GPIO19
+  mosi_pin: GPIO23
+cc1101:
+  id: rf_radio
+  cs_pin: GPIO27
+  frequency: 433.92MHz
+  modulation_type: 'ASK/OOK'
+  filter_bandwidth: 650kHz
+  rx_attenuation: 0dB
+remote_receiver:
+  id: rf_receiver
+  pin: GPIO26
+  filter: 100us
+  idle: 3ms
+  rmt_symbols: 192
+  receive_symbols: 192
+  filter_symbols: 0
+remote_transmitter:
+  id: rf_transmitter
+  pin: GPIO25
+  carrier_duty_percent: 100%
+  non_blocking: false
+  on_transmit:
+    - cc1101.begin_tx: rf_radio
+  on_complete:
+    - cc1101.begin_rx: rf_radio
+
+packages:
+  rf_proxy_entities: !include rf-proxy-entities.yaml

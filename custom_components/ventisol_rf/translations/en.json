@@ -1,0 +1,71 @@
+{
+  "title": "Ventisol RF",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Ventisol fan",
+        "description": "Enter the hexadecimal address of the paired remote. Select a receiver to track physical remote commands.",
+        "data": {
+          "model": "Model",
+          "name": "Fan name",
+          "address": "Remote address (hexadecimal)",
+          "transmitter": "RF transmitter",
+          "receiver": "RF receiver (optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change RF entities",
+        "description": "Select a transmitter and optionally a receiver. Leaving the receiver empty disables physical remote synchronization.",
+        "data": {
+          "transmitter": "RF transmitter",
+          "receiver": "RF receiver (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "A fan with this protocol and address already exists.",
+      "no_transmitters": "No 433.92 MHz OOK RF transmitter is configured.",
+      "reconfigure_successful": "RF entities updated."
+    },
+    "error": {
+      "invalid_address": "Enter one to five hexadecimal digits, optionally prefixed by 0x.",
+      "invalid_name": "Enter a fan name.",
+      "invalid_transmitter": "Select a compatible RF transmitter.",
+      "invalid_receiver": "Select a compatible RF receiver."
+    }
+  },
+  "entity": {
+    "fan": {
+      "aires_inverter": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "timer_1h": "1-hour timer",
+              "timer_2h": "2-hour timer",
+              "timer_4h": "4-hour timer"
+            }
+          },
+          "rf_sync": {
+            "name": "RF synchronization",
+            "state": {
+              "disabled": "Disabled",
+              "active": "Active",
+              "unavailable": "Unavailable"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "transmitter_unavailable": {
+      "message": "The configured RF transmitter is unavailable."
+    },
+    "invalid_direction": {
+      "message": "Select forward or reverse."
+    },
+    "invalid_timer": {
+      "message": "Select the 1-, 2-, or 4-hour timer."
+    }
+  }
+}
