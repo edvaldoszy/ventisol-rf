@@ -78,7 +78,8 @@ class VentisolFan(FanEntity):
     _attr_name = None
     _attr_should_poll = False
     _attr_speed_count = len(SPEEDS)
-    _attr_percentage = None
+    _attr_percentage = 0
+    _attr_current_direction = DIRECTION_FORWARD
     _attr_supported_features = (
         FanEntityFeature.TURN_ON
         | FanEntityFeature.TURN_OFF

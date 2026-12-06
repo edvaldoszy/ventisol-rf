@@ -4,27 +4,28 @@
     "step": {
       "user": {
         "title": "Adicionar ventilador Ventisol",
-        "description": "Digite o endereço hexadecimal do controle pareado. Selecione um receptor para acompanhar os comandos do controle físico.",
+        "description": "Digite o endereço hexadecimal do controle pareado. Selecione um receptor para acompanhar os comandos físicos e manter o estado do ventilador atualizado.",
         "data": {
           "model": "Modelo",
           "name": "Nome do ventilador",
           "address": "Endereço do controle (hexadecimal)",
           "transmitter": "Transmissor RF",
-          "receiver": "Receptor RF (opcional)"
+          "receiver": "Receptor RF"
         }
       },
       "reconfigure": {
         "title": "Alterar entidades RF",
-        "description": "Selecione um transmissor e, opcionalmente, um receptor. Deixe o receptor em branco para desativar a sincronização pelo controle físico.",
+        "description": "Selecione um transmissor e um receptor para sincronizar o estado do ventilador com os comandos do controle físico.",
         "data": {
           "transmitter": "Transmissor RF",
-          "receiver": "Receptor RF (opcional)"
+          "receiver": "Receptor RF"
         }
       }
     },
     "abort": {
       "already_configured": "Já existe um ventilador com este protocolo e endereço.",
       "no_transmitters": "Nenhum transmissor RF OOK de 433,92 MHz está configurado.",
+      "no_receivers": "Nenhum receptor RF OOK de 433,92 MHz compatível está configurado.",
       "reconfigure_successful": "Entidades RF atualizadas."
     },
     "error": {

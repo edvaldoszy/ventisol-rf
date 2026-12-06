@@ -51,6 +51,8 @@ class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         receivers = _compatible(self.hass, rf.async_get_receivers)
         if not transmitters:
             return self.async_abort(reason="no_transmitters")
+        if not receivers:
+            return self.async_abort(reason="no_receivers")
 
         entry = self._get_reconfigure_entry() if step == "reconfigure" else None
         registry = er.async_get(self.hass)
@@ -60,7 +62,7 @@ class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             rx = user_input.get(CONF_RECEIVER)
             if tx not in transmitters:
                 errors[CONF_TRANSMITTER] = "invalid_transmitter"
-            if rx and rx not in receivers:
+            if rx not in receivers:
                 errors[CONF_RECEIVER] = "invalid_receiver"
             if entry is None:
                 address = re.fullmatch(
@@ -106,10 +108,9 @@ class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         fields[probatio.Required(CONF_TRANSMITTER)] = EntitySelector(
             EntitySelectorConfig(include_entities=transmitters)
         )
-        if receivers:
-            fields[probatio.Optional(CONF_RECEIVER)] = EntitySelector(
-                EntitySelectorConfig(include_entities=receivers)
-            )
+        fields[probatio.Required(CONF_RECEIVER)] = EntitySelector(
+            EntitySelectorConfig(include_entities=receivers)
+        )
         suggested = user_input
         if suggested is None and entry is not None:
             suggested = {}

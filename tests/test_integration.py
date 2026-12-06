@@ -128,14 +128,14 @@ def test_configure_validate_and_reconfigure(tmp_path):
             DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
         )
         result = await hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"transmitter": TX}
+            flow["flow_id"], {"transmitter": TX, "receiver": RX}
         )
         assert result["reason"] == "reconfigure_successful"
         await hass.async_block_till_done()
         assert entry.state == ConfigEntryState.LOADED
-        assert entry.data["receiver"] is None
+        assert entry.data["receiver"] == er.async_get(hass).async_get(RX).id
         assert er.async_get(hass).async_get(FAN).id == original_id
-        assert hass.states.get(FAN).attributes["rf_sync"] == "disabled"
+        assert hass.states.get(FAN).attributes["rf_sync"] == "active"
         tx.send.assert_not_called()
 
     with asyncio.Runner(loop_factory=create_event_loop) as runner:
@@ -147,7 +147,10 @@ def test_controls_reception_and_lifecycle(tmp_path):
         first = (await configure(hass))["result"]
         second = (await configure(hass, name="Other Fan", address="12346"))["result"]
         assert first.runtime_data is second.runtime_data
-        assert hass.states.get(FAN).state == "unknown"
+        assert hass.states.get(FAN).state == "off"
+        assert hass.states.get(FAN).attributes["percentage"] == 0
+        assert hass.states.get(FAN).attributes["direction"] == "forward"
+        assert hass.states.get(FAN).attributes["preset_mode"] is None
         tx.send.assert_not_called()
 
         async def service(name, **data):
@@ -163,6 +166,7 @@ def test_controls_reception_and_lifecycle(tmp_path):
         rx.receive(31, 0)
         rx.receive(Command.OFF, 0, address=ADDRESS + 1)
         assert state().attributes["percentage"] == 100
+        assert state().attributes["direction"] == "forward"
         assert hass.states.get("fan.other_fan").state == "off"
         tx.send.assert_not_called()
 
