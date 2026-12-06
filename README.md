@@ -21,24 +21,6 @@ To find an address, record a known button such as Off from the paired remote. Th
 
 ## ESPHome proxy
 
-For a dedicated ESP32 DevKit V1 and CC1101, use the single complete configuration in [esphome/rf-proxy.yaml](esphome/rf-proxy.yaml). It defines the node, Wi-Fi/API/OTA settings, radio hardware and Home Assistant RF entities; it does not use ESPHome packages or `!include`. Add `wifi_ssid`, `wifi_password` and a unique `api_encryption_key` to the ESPHome secrets store, then validate and compile the file:
-
-```sh
-esphome config esphome/rf-proxy.yaml
-esphome compile esphome/rf-proxy.yaml
-```
-
-OTA uses encryption with the same key as the native API. When updating an existing node, keep its current API encryption key unchanged so Home Assistant can continue connecting to it.
-
-The pin map is for the reference ESP32 DevKit V1 + CC1101 dual-pin wiring: SPI CLK/MISO/MOSI use GPIO18/19/23, CS uses GPIO27, CC1101 GDO0 (TX) uses GPIO25 and GDO2 (RX) uses GPIO26. These are available general-purpose pins on the ESP32 DevKitC-1/`esp32dev` layout, and none are the ESP32 boot-strapping pins. Keep these explicit pins for this board and wire the CC1101 to match; for another board or a shared ESP32, change the assignments to match its pinout and avoid pins already used by other components. See the [ESPHome CC1101 wiring guide](https://esphome.io/components/cc1101/), [ESPHome SPI pin guidance](https://esphome.io/components/spi/) and [Espressif ESP32 GPIO reference](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html).
-
-The frequency on the Home Assistant RF entities is metadata. The CC1101 frequency is configured separately in this file, and the transmitter switches the radio between TX and RX.
-
-### Migration and rollback
-
-1. Save the current YAML and firmware, and back up Home Assistant.
-2. For a dedicated proxy, configure the three secrets, run the validation and compile commands above, then install the resulting firmware. This file is a complete node configuration. If the ESP32 also runs other components, merge their settings into this same YAML and resolve any duplicate IDs or GPIO assignments; do not add another package or include.
-3. Confirm that both RF entities appear, then run the [bench checks](docs/compatibility.md#bench-checklist). After validation, move dashboards and automations to the new fan entity and timer buttons. The legacy three levels corresponded to RF speeds 2, 4 and 6.
-4. To roll back, disable the Ventisol RF config entry, restore the legacy automation and dashboard references, and reinstall the saved ESPHome configuration or firmware.
+For the initial setup, use the [ESPHome proxy guide](esphome/README.md). It covers the reference ESP32/CC1101 configuration and notes alternatives for other compatible RF hardware.
 
 See [compatibility and bench status](docs/compatibility.md), [protocol details](docs/protocol-rf32-vb.md), and [contributing](CONTRIBUTING.md).
