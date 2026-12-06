@@ -1,7 +1,6 @@
 """Optimistic fan control with optional physical remote synchronization."""
 
 import logging
-from asyncio import sleep
 from collections import OrderedDict
 from time import monotonic
 from typing import Any
@@ -20,45 +19,24 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.util.percentage import (
-    ordered_list_item_to_percentage,
-    percentage_to_ordered_list_item,
-)
+from homeassistant.util.percentage import percentage_to_ordered_list_item
 
 from . import VentisolConfigEntry
 from .const import CONF_RECEIVER, CONF_TRANSMITTER, DOMAIN
 from .protocols.rf32_vb import (
-    FRAME_COUNT,
-    FRAME_DURATION_US,
     FREQUENCY,
     SPEEDS,
     Command,
     decode_frame,
     decode_timings,
-    encode_frame,
 )
-from .rf_adapter import raw_command
+from .sender import async_send_command
+from .state import STATE_UPDATES, FanState
+from .timers import TIMER_COMMANDS
 
 _LOGGER = logging.getLogger(__name__)
 _DEDUPE_SECONDS = 0.35
 _DIRECTIONS = {DIRECTION_FORWARD: Command.FORWARD, DIRECTION_REVERSE: Command.REVERSE}
-_TIMERS = {
-    "timer_1h": Command.TIMER_1H,
-    "timer_2h": Command.TIMER_2H,
-    "timer_4h": Command.TIMER_4H,
-}
-_UPDATES = {
-    Command.OFF: ("percentage", 0),
-    **{
-        command: ("percentage", ordered_list_item_to_percentage(SPEEDS, command))
-        for command in SPEEDS
-    },
-    **{
-        command: ("current_direction", direction)
-        for direction, command in _DIRECTIONS.items()
-    },
-    **{command: ("preset_mode", timer) for timer, command in _TIMERS.items()},
-}
 
 
 async def async_setup_entry(
@@ -85,21 +63,19 @@ class VentisolFan(FanEntity):
         | FanEntityFeature.TURN_OFF
         | FanEntityFeature.SET_SPEED
         | FanEntityFeature.DIRECTION
-        | FanEntityFeature.PRESET_MODE
     )
     _attr_translation_key = "aires_inverter"
 
     def __init__(self, entry: VentisolConfigEntry) -> None:
         self._address = entry.data[CONF_ADDRESS]
-        self._attr_preset_modes = list(_TIMERS)
+        self._state = FanState()
+        self._attr_percentage = self._state.percentage
+        self._attr_current_direction = self._state.current_direction
+        # Retain valid values for old scene snapshots; preset mode is not supported.
+        self._attr_preset_modes = list(TIMER_COMMANDS)
         self._tx = entry.data[CONF_TRANSMITTER]
         self._rx = entry.data.get(CONF_RECEIVER)
         self._transmitter = entry.runtime_data
-        self._counter = 0
-        self._last_speed = SPEEDS[0]
-        self._revisions = dict.fromkeys(
-            ("percentage", "current_direction", "preset_mode"), 0
-        )
         self._recent: OrderedDict[int, float] = OrderedDict()
         self._unlisten_states = None
         self._unsubscribe_rx = None
@@ -117,9 +93,7 @@ class VentisolFan(FanEntity):
     @property
     def is_on(self) -> bool | None:
         """Derive power from the last speed or off command."""
-        if self.percentage is None:
-            return None
-        return self.percentage > 0
+        return self._state.percentage > 0
 
     @property
     def extra_state_attributes(self) -> dict[str, str]:
@@ -231,7 +205,7 @@ class VentisolFan(FanEntity):
             if (
                 frame is None
                 or frame.address != self._address
-                or frame.command not in _UPDATES
+                or frame.command not in STATE_UPDATES
             ):
                 continue
             repeated = word in self._recent
@@ -246,51 +220,43 @@ class VentisolFan(FanEntity):
 
     @callback
     def _apply_command(self, command: Command) -> None:
-        attribute, value = _UPDATES[command]
-        self._revisions[attribute] += 1
-        setattr(self, f"_attr_{attribute}", value)
-        if command in SPEEDS:
-            self._last_speed = command
+        self._state.apply(command)
+        self._attr_percentage = self._state.percentage
+        self._attr_current_direction = self._state.current_direction
         self.async_write_ha_state()
 
     async def _transmit(self, command: Command | None = None) -> None:
         context = self._context
-        transmitter = self._transmitter
-        async with transmitter.lock:
-            if (remaining := transmitter.next_send - monotonic()) > 0:
-                await sleep(remaining)
-            if not self._active or not self._proxy_available(self._entity_id(self._tx)):
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="transmitter_unavailable"
-                )
-            if command is None:
-                command = self._last_speed
-            attribute, _ = _UPDATES[command]
-            revision = self._revisions[attribute]
-            counter = self._counter
-            self._counter = (counter + 1) % 8
-            word = encode_frame(self._address, command, counter)
-            transmitter.next_send = (
-                monotonic() + FRAME_COUNT * FRAME_DURATION_US / 1_000_000
-            )
-            try:
-                await rf.async_send_command(
-                    self.hass, self._tx, raw_command(word), context=context
-                )
-            except HomeAssistantError:
-                _LOGGER.debug("TX failed for %08X", word, exc_info=True)
-                raise
-            _LOGGER.debug(
-                "TX %08X address=%05X command=%02X counter=%d",
-                word,
+        if command is None:
+            command = self._state.last_speed
+        attribute, _ = STATE_UPDATES[command]
+        revision = self._state.revision(attribute)
+        try:
+            word, counter = await async_send_command(
+                self.hass,
+                self._transmitter,
+                self._entity_id(self._tx) or "",
                 self._address,
                 command,
-                counter,
+                context,
+                lambda: self._active,
             )
-            # A physical command for the same attribute can arrive during the await.
-            if self._active and self._revisions[attribute] == revision:
-                self.async_set_context(context or Context())
-                self._apply_command(command)
+        except HomeAssistantError:
+            _LOGGER.debug(
+                "TX failed for address=%05X command=%02X", self._address, command
+            )
+            raise
+        _LOGGER.debug(
+            "TX %08X address=%05X command=%02X counter=%d",
+            word,
+            self._address,
+            command,
+            counter,
+        )
+        # A physical command for the same attribute can arrive during the await.
+        if self._active and self._state.revision(attribute) == revision:
+            self.async_set_context(context or Context())
+            self._apply_command(command)
 
     async def async_turn_on(
         self,
@@ -298,14 +264,14 @@ class VentisolFan(FanEntity):
         preset_mode: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """Turn on at a requested or remembered speed and optionally set a timer."""
-        timer = self._timer_command(preset_mode) if preset_mode is not None else None
+        """Turn on at a requested or remembered speed.
+
+        Ignore legacy scene presets. Timer commands are separate button actions.
+        """
         if percentage is None:
             await self._transmit()
         else:
             await self.async_set_percentage(percentage)
-        if timer is not None:
-            await self._transmit(timer)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Send the absolute off command."""
@@ -327,15 +293,3 @@ class VentisolFan(FanEntity):
                 translation_domain=DOMAIN, translation_key="invalid_direction"
             )
         await self._transmit(_DIRECTIONS[direction])
-
-    @staticmethod
-    def _timer_command(preset_mode: str) -> Command:
-        if preset_mode not in _TIMERS:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="invalid_timer"
-            )
-        return _TIMERS[preset_mode]
-
-    async def async_set_preset_mode(self, preset_mode: str) -> None:
-        """Send a timer selection without changing inferred power or speed."""
-        await self._transmit(self._timer_command(preset_mode))

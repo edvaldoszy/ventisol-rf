@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.runner import create_event_loop
 from homeassistant.setup import async_setup_component
 
-from custom_components.ventisol_rf import fan
+from custom_components.ventisol_rf import fan, sender
 from custom_components.ventisol_rf.const import DOMAIN, MODEL
 from custom_components.ventisol_rf.protocols.rf32_vb import (
     FREQUENCY,
@@ -84,7 +84,7 @@ async def exercise(tmp_path, scenario):
     assert tx.entity_id == TX
     assert rx.entity_id == RX
     # Keep the burst scheduler from delaying service-heavy scenarios.
-    with patch.object(fan, "sleep", new=AsyncMock()) as pause:
+    with patch.object(sender, "sleep", new=AsyncMock()) as pause:
         await scenario(hass, tx, rx, pause)
     await hass.async_block_till_done()
     await hass.async_stop(force=True)
@@ -147,10 +147,15 @@ def test_controls_reception_and_lifecycle(tmp_path):
         first = (await configure(hass))["result"]
         second = (await configure(hass, name="Other Fan", address="12346"))["result"]
         assert first.runtime_data is second.runtime_data
+        registry = er.async_get(hass)
+        timer_button = registry.async_get_entity_id(
+            "button", DOMAIN, f"{first.unique_id}_timer_2h"
+        )
+        assert timer_button is not None
         assert hass.states.get(FAN).state == "off"
         assert hass.states.get(FAN).attributes["percentage"] == 0
         assert hass.states.get(FAN).attributes["direction"] == "forward"
-        assert hass.states.get(FAN).attributes["preset_mode"] is None
+        assert hass.states.get(FAN).attributes.get("preset_mode") is None
         tx.send.assert_not_called()
 
         async def service(name, **data):
@@ -175,7 +180,7 @@ def test_controls_reception_and_lifecycle(tmp_path):
         assert state().state == "off"
         rx.receive(Command.TIMER_1H, 0)
         assert state().state == "off"
-        assert state().attributes["preset_mode"] == "timer_1h"
+        assert state().attributes.get("preset_mode") is None
         tx.send.assert_not_called()
         with patch.object(fan, "monotonic", return_value=fan.monotonic() + 1):
             rx.receive(Command.SPEED_6, 7)
@@ -184,9 +189,11 @@ def test_controls_reception_and_lifecycle(tmp_path):
         await service("turn_off")
         await service("turn_on")
         await service("set_direction", direction="reverse")
-        await service("set_preset_mode", preset_mode="timer_2h")
+        await hass.services.async_call(
+            "button", "press", {"entity_id": timer_button}, blocking=True
+        )
         assert state().attributes["direction"] == "reverse"
-        assert state().attributes["preset_mode"] == "timer_2h"
+        assert state().attributes.get("preset_mode") is None
         words = []
         for call in tx.send.await_args_list:
             command = call.args[0]
@@ -203,10 +210,17 @@ def test_controls_reception_and_lifecycle(tmp_path):
         assert [word.counter for word in words] == [0, 1, 2, 3]
         assert pause.await_count >= 1
 
+        # A stale scene preset is ignored; timer actions are separate buttons.
+        await service("turn_on", percentage=50, preset_mode="timer_1h")
+        stale_scene_command = decode_frame(
+            next(decode_timings(tx.send.await_args_list[-1].args[0].get_raw_timings()))
+        )
+        assert stale_scene_command.command == Command.SPEED_3
+
         tx.send.side_effect = HomeAssistantError("TX failed")
         with pytest.raises(HomeAssistantError, match="TX failed"):
             await service("set_percentage", percentage=16)
-        assert state().attributes["percentage"] == 100
+        assert state().attributes["percentage"] == 50
 
         async def competing_remote(command):
             rx.receive(Command.SPEED_3, 1)
@@ -222,6 +236,7 @@ def test_controls_reception_and_lifecycle(tmp_path):
         hass.states.async_set(TX, "unavailable")
         await hass.async_block_till_done()
         assert state().state == "unavailable"
+        assert hass.states.get(timer_button).state == "unavailable"
         rx.async_write_ha_state()
         await hass.async_block_till_done()
         assert rx._RadioFrequencyReceiverEntity__signal_callbacks
@@ -230,6 +245,7 @@ def test_controls_reception_and_lifecycle(tmp_path):
         await hass.async_block_till_done()
         assert state().state == "off"
         assert state().attributes["rf_sync"] == "active"
+        assert hass.states.get(timer_button).state != "unavailable"
 
         registry = er.async_get(hass)
         assert first.data["receiver"] == registry.async_get(RX).id
@@ -270,11 +286,53 @@ def test_controls_reception_and_lifecycle(tmp_path):
             assert len(seen) == 1
             release.set()
         assert [frame.address for frame in seen] == [ADDRESS, ADDRESS + 1]
-        assert [frame.counter for frame in seen] == [7, 0]
+        assert [frame.counter for frame in seen] == [0, 0]
 
         assert await hass.config_entries.async_unload(first.entry_id)
         assert await hass.config_entries.async_unload(second.entry_id)
         assert not rx._RadioFrequencyReceiverEntity__signal_callbacks
+
+    with asyncio.Runner(loop_factory=create_event_loop) as runner:
+        runner.run(asyncio.wait_for(exercise(tmp_path, scenario), timeout=10))
+
+
+def test_timer_buttons_are_stateless_actions(tmp_path):
+    async def scenario(hass, tx, rx, pause):
+        entry = (await configure(hass))["result"]
+        registry = er.async_get(hass)
+        timer_buttons = [
+            registry.async_get_entity_id("button", DOMAIN, f"{entry.unique_id}_{key}")
+            for key in ("timer_1h", "timer_2h", "timer_4h")
+        ]
+        assert all(timer_buttons)
+
+        for entity_id in timer_buttons:
+            await hass.services.async_call(
+                "button", "press", {"entity_id": entity_id}, blocking=True
+            )
+            state = hass.states.get(FAN)
+            assert state.state == "off"
+            assert state.attributes["preset_mode"] is None
+            assert state.attributes["preset_modes"] == [
+                "timer_1h",
+                "timer_2h",
+                "timer_4h",
+            ]
+            assert not state.attributes["supported_features"] & int(
+                fan.FanEntityFeature.PRESET_MODE
+            )
+
+        frames = [
+            decode_frame(next(decode_timings(call.args[0].get_raw_timings())))
+            for call in tx.send.await_args_list
+        ]
+        assert [frame.command for frame in frames] == [
+            Command.TIMER_1H,
+            Command.TIMER_2H,
+            Command.TIMER_4H,
+        ]
+        assert [frame.counter for frame in frames] == [0, 1, 2]
+        assert pause.await_count == 2
 
     with asyncio.Runner(loop_factory=create_event_loop) as runner:
         runner.run(asyncio.wait_for(exercise(tmp_path, scenario), timeout=10))

@@ -1,27 +1,55 @@
-# ESP32 DevKit V1 + CC1101 RF proxy. Include from the device configuration.
-# Reuse existing SPI and remote components when migrating from legacy firmware.
+# Standalone ESPHome configuration for an ESP32 DevKit V1 + CC1101.
+# Define wifi_ssid, wifi_password, and api_encryption_key in the ESPHome
+# secrets store before installing this configuration.
+esphome:
+  name: ventisol-rf-proxy
+  friendly_name: Ventisol RF Proxy
+  min_version: 2026.11.2
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
 spi:
   clk_pin: GPIO18
   miso_pin: GPIO19
   mosi_pin: GPIO23
+
 cc1101:
   id: rf_radio
   cs_pin: GPIO27
   frequency: 433.92MHz
-  modulation_type: 'ASK/OOK'
+  modulation_type: "ASK/OOK"
   filter_bandwidth: 650kHz
   rx_attenuation: 0dB
+
 remote_receiver:
   id: rf_receiver
-  pin: GPIO26
+  pin: GPIO26 # CC1101 GDO2
   filter: 100us
   idle: 3ms
   rmt_symbols: 192
   receive_symbols: 192
   filter_symbols: 0
+
 remote_transmitter:
   id: rf_transmitter
-  pin: GPIO25
+  pin: GPIO25 # CC1101 GDO0
   carrier_duty_percent: 100%
   non_blocking: false
   on_transmit:
@@ -29,5 +57,12 @@ remote_transmitter:
   on_complete:
     - cc1101.begin_rx: rf_radio
 
-packages:
-  rf_proxy_entities: !include rf-proxy-entities.yaml
+radio_frequency:
+  - platform: ir_rf_proxy
+    name: 433MHz RF Transmitter
+    frequency: 433.92MHz
+    remote_transmitter_id: rf_transmitter
+  - platform: ir_rf_proxy
+    name: 433MHz RF Receiver
+    frequency: 433.92MHz
+    remote_receiver_id: rf_receiver

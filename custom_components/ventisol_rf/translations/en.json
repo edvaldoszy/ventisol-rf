@@ -39,13 +39,6 @@
     "fan": {
       "aires_inverter": {
         "state_attributes": {
-          "preset_mode": {
-            "state": {
-              "timer_1h": "1-hour timer",
-              "timer_2h": "2-hour timer",
-              "timer_4h": "4-hour timer"
-            }
-          },
           "rf_sync": {
             "name": "RF synchronization",
             "state": {
@@ -56,6 +49,17 @@
           }
         }
       }
+    },
+    "button": {
+      "timer_1h": {
+        "name": "1-hour timer"
+      },
+      "timer_2h": {
+        "name": "2-hour timer"
+      },
+      "timer_4h": {
+        "name": "4-hour timer"
+      }
     }
   },
   "exceptions": {
@@ -64,9 +68,6 @@
     },
     "invalid_direction": {
       "message": "Select forward or reverse."
-    },
-    "invalid_timer": {
-      "message": "Select the 1-, 2-, or 4-hour timer."
     }
   }
 }

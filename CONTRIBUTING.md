@@ -13,9 +13,9 @@ ruff format --check custom_components tests
 
 Keep test addresses and signal fixtures synthetic. Add observations to the compatibility matrix with the fan, remote revision, proxy and versions actually tested.
 
-The protocol module uses Python standard library types and is separate from the Home Assistant adapter. Keep timing, address and checksum tests with changes to the protocol. Keep Home Assistant API and entity lifecycle tests with changes to the integration.
+The protocol module uses Python standard library types and is separate from the Home Assistant adapter. Keep timing, address and checksum tests with changes to the protocol. Keep Home Assistant API and entity lifecycle tests with changes to the integration. Timer button tests should verify the RF command and that timer presses do not add timer state to the fan entity. Keep a regression case for old scene data containing `preset_mode`.
 
-Before publishing via GitHub or HACS, set the manifest documentation and issue tracker to the real repository, review the bundled content, and run HACS and hassfest validation on the published repository.
+Before publishing via GitHub or HACS, confirm that the manifest documentation and issue-tracker URLs point to the created canonical repository, review the bundled content, and run HACS and hassfest validation on the published repository.
 
 ## Recording proxy signals
 

@@ -18,6 +18,7 @@ class Transmitter:
 
     lock: Lock = field(default_factory=Lock)
     next_send: float = 0.0
+    counters: dict[int, int] = field(default_factory=dict)
 
 
 @singleton.singleton(DOMAIN)
@@ -35,10 +36,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VentisolConfigEntry) -> 
     if registered := registry.async_get(transmitter):
         transmitter = registered.id
     entry.runtime_data = _transmitters(hass).setdefault(transmitter, Transmitter())
-    await hass.config_entries.async_forward_entry_setups(entry, [Platform.FAN])
+    await hass.config_entries.async_forward_entry_setups(
+        entry, [Platform.FAN, Platform.BUTTON]
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: VentisolConfigEntry) -> bool:
     """Unload the fan and its RF listeners."""
-    return await hass.config_entries.async_unload_platforms(entry, [Platform.FAN])
+    return await hass.config_entries.async_unload_platforms(
+        entry, [Platform.FAN, Platform.BUTTON]
+    )

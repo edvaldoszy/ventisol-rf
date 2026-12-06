@@ -39,13 +39,6 @@
     "fan": {
       "aires_inverter": {
         "state_attributes": {
-          "preset_mode": {
-            "state": {
-              "timer_1h": "Temporizador de 1 hora",
-              "timer_2h": "Temporizador de 2 horas",
-              "timer_4h": "Temporizador de 4 horas"
-            }
-          },
           "rf_sync": {
             "name": "Sincronização RF",
             "state": {
@@ -56,6 +49,17 @@
           }
         }
       }
+    },
+    "button": {
+      "timer_1h": {
+        "name": "Temporizador de 1 hora"
+      },
+      "timer_2h": {
+        "name": "Temporizador de 2 horas"
+      },
+      "timer_4h": {
+        "name": "Temporizador de 4 horas"
+      }
     }
   },
   "exceptions": {
@@ -64,9 +68,6 @@
     },
     "invalid_direction": {
       "message": "Selecione ventilação ou exaustão."
-    },
-    "invalid_timer": {
-      "message": "Selecione o temporizador de 1, 2 ou 4 horas."
     }
   }
 }
