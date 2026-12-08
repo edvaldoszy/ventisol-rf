@@ -19,3 +19,10 @@ jobs:
       - run: ruff check custom_components tests
       - run: ruff format --check custom_components tests
       - run: python -m pytest -q
+      - name: Validate Home Assistant integration
+        uses: home-assistant/actions/hassfest@master
+      - name: Validate HACS package
+        uses: hacs/action@main
+        with:
+          category: integration
+          comment: false
