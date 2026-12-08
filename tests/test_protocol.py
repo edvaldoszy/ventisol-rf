@@ -74,6 +74,21 @@ def test_decode_jittered_waveform(footer):
     assert list(decode_timings([*timings, *footer])) == [OFF_WORD]
 
 
+def test_decode_timing_limits_are_inclusive():
+    timings = []
+    for bit in f"{OFF_WORD:032b}":
+        # Exercise the inclusive short-pulse and period limits at both ends.
+        timings.extend((900, -230) if bit == "1" else (140, -700))
+    assert list(decode_timings([*timings, 140, -8500])) == [OFF_WORD]
+
+
+def test_decode_rejects_pulse_beyond_tolerance():
+    timings = encode_timings(OFF_WORD)
+    # The first bit is zero; its 140 µs short mark is below the 140 µs minimum.
+    timings[0] = 139
+    assert list(decode_timings(timings)) == []
+
+
 def test_timings_and_framing():
     first, second = OFF_WORD, SPEED_1_WORD
     pulses = encode_timings(first)

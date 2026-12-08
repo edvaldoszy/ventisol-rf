@@ -336,3 +336,47 @@ def test_timer_buttons_are_stateless_actions(tmp_path):
 
     with asyncio.Runner(loop_factory=create_event_loop) as runner:
         runner.run(asyncio.wait_for(exercise(tmp_path, scenario), timeout=10))
+
+
+def test_counter_wraps_after_eight_actions(tmp_path):
+    async def scenario(hass, tx, rx, pause):
+        await configure(hass)
+
+        for _ in range(9):
+            await hass.services.async_call(
+                "fan", "turn_off", {"entity_id": FAN}, blocking=True
+            )
+
+        frames = [
+            decode_frame(next(decode_timings(call.args[0].get_raw_timings())))
+            for call in tx.send.await_args_list
+        ]
+        assert [frame.counter for frame in frames] == [0, 1, 2, 3, 4, 5, 6, 7, 0]
+        assert all(frame.address == ADDRESS for frame in frames)
+        assert all(frame.command == Command.OFF for frame in frames)
+
+    with asyncio.Runner(loop_factory=create_event_loop) as runner:
+        runner.run(asyncio.wait_for(exercise(tmp_path, scenario), timeout=10))
+
+
+def test_matching_rx_echo_does_not_retransmit(tmp_path):
+    async def scenario(hass, tx, rx, pause):
+        await configure(hass)
+
+        async def echo_sent_frame(command):
+            frame = decode_frame(next(decode_timings(command.get_raw_timings())))
+            rx.receive(frame.command, frame.counter, address=frame.address)
+
+        tx.send.side_effect = echo_sent_frame
+        await hass.services.async_call(
+            "fan",
+            "set_percentage",
+            {"entity_id": FAN, "percentage": 33},
+            blocking=True,
+        )
+
+        assert tx.send.await_count == 1
+        assert hass.states.get(FAN).attributes["percentage"] == 33
+
+    with asyncio.Runner(loop_factory=create_event_loop) as runner:
+        runner.run(asyncio.wait_for(exercise(tmp_path, scenario), timeout=10))
