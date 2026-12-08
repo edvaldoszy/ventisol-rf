@@ -1,9 +1,17 @@
 {
   "domain": "ventisol_rf",
   "name": "Ventisol RF",
+  "categories": [
+    "climate.fans_ventilation"
+  ],
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["radio_frequency"],
+  "connectivity": [
+    "rf"
+  ],
+  "dependencies": [
+    "radio_frequency"
+  ],
   "documentation": "https://github.com/edvaldoszy/ventisol-rf#readme",
   "integration_type": "device",
   "iot_class": "local_push",
