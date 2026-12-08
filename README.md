@@ -2,6 +2,8 @@
 
 A Home Assistant custom integration for paired Ventisol Aires Inverter fans with version B remotes. It uses Home Assistant's native 433.92 MHz OOK radio frequency entities. The reference radio is an ESP32 DevKit V1 with a CC1101 running the ESPHome IR/RF Proxy.
 
+Until Marketplace/HACS distribution and a public release are validated and announced, use the manual installation instructions below.
+
 ## Install and configure
 
 1. Use Home Assistant Core 2026.12.0 or later. The reference ESPHome version is 2026.11.2. Set up the proxy using the [ESPHome instructions](#esphome-proxy).
@@ -23,4 +25,11 @@ To find an address, record a known button such as Off from the paired remote. Th
 
 For the initial setup, use the [ESPHome proxy guide](esphome/README.md). It covers the reference ESP32/CC1101 configuration and notes alternatives for other compatible RF hardware.
 
-See [compatibility and bench status](docs/compatibility.md), [protocol details](docs/protocol-rf32-vb.md), and [contributing](CONTRIBUTING.md).
+## Troubleshooting and rollback
+
+- If no RF entities appear in setup, confirm that the native RF integration is loaded and the selected entities support 433.92 MHz OOK.
+- If physical remote commands do not update the fan, check receiver availability (`rf_sync`), the paired address and complete receiver events. Receiver failure does not necessarily prevent transmitter control.
+- If a command call succeeds but the fan does not respond, remember that the integration has no physical transmission confirmation. Check proxy availability, CC1101 wiring, frequency and modulation; compatibility outside the Aires Inverter B is unknown.
+- Before updating, back up Home Assistant configuration and save the working integration and proxy firmware. If an update regresses, restore the previous `custom_components/ventisol_rf` directory and proxy firmware, then restart Home Assistant. Avoid removing/re-adding the config entry unless needed, to preserve entity IDs.
+
+See [compatibility and bench status](docs/compatibility.md), [protocol details](docs/protocol-rf32-vb.md), [release notes draft](docs/RELEASE_NOTES_v0.1.0.md), and [contributing](CONTRIBUTING.md).
