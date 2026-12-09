@@ -94,9 +94,7 @@ class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     probatio.Required(CONF_MODEL, default=MODEL): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(
-                                    value=MODEL, label="Aires Inverter"
-                                )
+                                SelectOptionDict(value=MODEL, label="Aires Inverter")
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
                         )

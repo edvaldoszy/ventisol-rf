@@ -23,6 +23,9 @@ jobs:
         uses: home-assistant/actions/hassfest@master
       - name: Validate HACS package
         uses: hacs/action@main
+        env:
+          # Use the Alpine container's libraries, not setup-python's Ubuntu libraries.
+          LD_LIBRARY_PATH: ""
         with:
           category: integration
           comment: false
