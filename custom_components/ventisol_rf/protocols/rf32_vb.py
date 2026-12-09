@@ -1,4 +1,4 @@
-"""Ventisol RF32 Version B, inferred from Aires Inverter captures."""
+"""Ventisol Aires 32-bit OOK format, inferred from supplied remote captures."""
 
 from collections.abc import Iterator, Sequence
 from enum import IntEnum

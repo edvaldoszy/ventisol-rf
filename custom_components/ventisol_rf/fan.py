@@ -86,7 +86,7 @@ class VentisolFan(FanEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id)},
             manufacturer="Ventisol",
-            model="Aires Inverter (B remote)",
+            model="Aires Inverter",
             name=entry.title,
         )
 

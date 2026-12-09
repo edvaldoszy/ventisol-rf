@@ -4,7 +4,7 @@
 
 ## What’s included
 
-- Custom integration for Ventisol Aires Inverter fans with version B remotes.
+- Custom integration for Ventisol Aires ceiling fans with Inverter motors, using the RF format inferred from their supplied remotes.
 - Fan entity with off, six speeds, and forward/reverse direction controls.
 - Three separate buttons for the 1-, 2-, and 4-hour timer commands.
 - Optional reception of physical remote commands to keep inferred fan state synchronized.
@@ -20,7 +20,7 @@ Replace timer automations that use `fan.set_preset_mode` with `button.press` on 
 
 ## Known compatibility and limitations
 
-This release targets the Ventisol Aires Inverter with a version B remote. Other models and revisions are unconfirmed. Timer buttons send one-shot actions; Home Assistant does not represent an active timer, its expiration, or cancellation. Lighting and pairing are not included. See `compatibility.md` for evidence and open questions. Marketplace/HACS availability and release publication depend on further validation and authorization.
+This release targets the Ventisol Aires setup used to infer the RF format. No A/B remote revisions have been established; Fênix and separately sold remotes are unverified. Wave and Lighting commands have not been captured. Timer buttons send one-shot actions; Home Assistant does not represent an active timer, its expiration, or cancellation. Pairing is not included. See `compatibility.md` for evidence and open questions. Marketplace availability and release publication depend on further preparation and authorization.
 
 ## Installation
 

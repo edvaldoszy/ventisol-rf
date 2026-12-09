@@ -1,6 +1,6 @@
-# RF32 Version B
+# Ventisol Aires 32-bit OOK format
 
-RF32 Version B is an inferred format from an Aires Inverter version B remote. The nominal carrier is 433.92 MHz OOK. Data is sent MSB first.
+This format was inferred from captures of the remote supplied with a Ventisol Aires ceiling fan with an Inverter motor. The captures do not establish a separate A/B remote revision or compatibility with other models. The nominal carrier is 433.92 MHz OOK. Data is sent MSB first.
 
 | Bits | Field |
 | --- | --- |

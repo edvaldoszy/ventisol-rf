@@ -2,10 +2,10 @@
 
 | Setup | Evidence |
 | --- | --- |
-| Two Ventisol Aires Inverter units with B remotes | Legacy ESPHome RAW transmission was exercised on two units. Legacy remote captures informed the protocol and decoder. |
+| Two Ventisol Aires units with their supplied remotes | Legacy ESPHome RAW transmission was exercised on two units. Captures from the supplied remotes informed the protocol and decoder. No A/B remote revisions have been established. |
 | Home Assistant Core 2026.12.0, rf-protocols 4.3.0 | Local integration tests use the Core radio frequency and fan APIs. |
 | ESPHome 2026.11.2, ESP32 DevKit V1, CC1101 | Local configuration and firmware build succeeded. The owner installed the proxy and confirmed that its RF entities appeared and worked in Home Assistant. Individual fan commands have not yet been recorded as verified with this integration. |
-| Other Ventisol models or remote revisions | Compatibility unknown. |
+| Ventisol Fênix, other Ventisol models, or separately sold remotes | Compatibility unknown; not physically validated. |
 
 ## Bench checklist
 

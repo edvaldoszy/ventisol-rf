@@ -34,7 +34,7 @@ def _compatible(
 
 
 class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Set up an Aires Inverter version B fan."""
+    """Set up a Ventisol Aires fan."""
 
     VERSION = 1
 
@@ -95,7 +95,7 @@ class VentisolConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         SelectSelectorConfig(
                             options=[
                                 SelectOptionDict(
-                                    value=MODEL, label="Aires Inverter (B)"
+                                    value=MODEL, label="Aires Inverter"
                                 )
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
