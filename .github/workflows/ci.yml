@@ -1,4 +1,4 @@
-name: Tests
+name: CI
 
 on:
   push:
@@ -8,7 +8,18 @@ permissions:
   contents: read
 
 jobs:
-  tests:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.14.10
+      - run: python -m pip install ruff
+      - run: ruff check custom_components tests
+      - run: ruff format --check custom_components tests
+
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -16,16 +27,21 @@ jobs:
         with:
           python-version: 3.14.10
       - run: python -m pip install -r requirements-dev.txt
-      - run: ruff check custom_components tests
-      - run: ruff format --check custom_components tests
       - run: python -m pytest -q
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       - name: Validate Home Assistant integration
         uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       - name: Validate HACS package
         uses: hacs/action@main
-        env:
-          # Use the Alpine container's libraries, not setup-python's Ubuntu libraries.
-          LD_LIBRARY_PATH: ""
         with:
           category: integration
           comment: false
