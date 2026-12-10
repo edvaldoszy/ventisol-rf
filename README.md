@@ -2,7 +2,7 @@
 
 A Home Assistant custom integration for Ventisol Aires ceiling fans with an Inverter motor. It uses the 32-bit OOK format inferred from the supplied remote and Home Assistant's native 433.92 MHz radio frequency entities. The reference radio is an ESP32 DevKit V1 with a CC1101 running the ESPHome IR/RF Proxy. Compatibility with other Ventisol models and separately sold remotes has not been verified.
 
-Until Marketplace/HACS distribution and a public release are validated and announced, use the manual installation instructions below.
+Add the repository through the [Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=edvaldoszy&repository=ha-ventisol-rf&category=integration). Until it is included in the default catalog, Home Assistant will ask you to add it as a custom repository. You can also use the manual installation instructions below.
 
 ## Install and configure
 
@@ -10,6 +10,8 @@ Until Marketplace/HACS distribution and a public release are validated and annou
 2. Copy `custom_components/ventisol_rf` into the Home Assistant configuration directory under `custom_components/`. Restart Home Assistant.
 3. Open **Settings → Devices & services → Add integration → Ventisol RF**. Select **Aires Inverter**, name the fan and enter its paired remote's hexadecimal address. For example, the synthetic address `01234` is a five-digit address. See [Finding the remote address](#finding-the-remote-address) to find yours.
 4. Select a compatible transmitter and receiver. The receiver is required to keep the entity synchronized with commands from the physical remote. Repeat for every fan. Fans can share the same proxy. Within one Home Assistant instance, each configured address must be unique. Use **Reconfigure** to change the proxy and keep the same fan entity.
+
+After installing the integration, use the [Home Assistant setup link](https://my.home-assistant.io/redirect/config_flow_start/?domain=ventisol_rf) to open its configuration flow.
 
 At startup, the entity assumes the fan is off, with forward direction and no timer selected. It sends no RF command at startup, and this assumed state may differ from the physical fan. After startup, it updates displayed power, speed and direction when Home Assistant sends a command successfully or when the receiver detects a matching command from the paired physical remote. Timer commands do not create fan state. `rf_sync` reports whether the receiver subscription is active or unavailable. A receiver outage leaves transmitter control available. The fan does not send state confirmations, so Home Assistant reports the last assumed state.
 
@@ -32,4 +34,4 @@ For the initial setup, use the [ESPHome proxy guide](esphome/README.md). It cove
 - If a command call succeeds but the fan does not respond, remember that the integration has no physical transmission confirmation. Check proxy availability, CC1101 wiring, frequency and modulation; compatibility outside the tested Aires setup is unknown.
 - Before updating, back up Home Assistant configuration and save the working integration and proxy firmware. If an update regresses, restore the previous `custom_components/ventisol_rf` directory and proxy firmware, then restart Home Assistant. Avoid removing/re-adding the config entry unless needed, to preserve entity IDs.
 
-See [compatibility and bench status](docs/compatibility.md), [protocol details](docs/protocol-rf32-vb.md), [release notes draft](docs/RELEASE_NOTES_v0.1.0.md), and [contributing](CONTRIBUTING.md).
+See [compatibility and bench status](docs/compatibility.md), [protocol details](docs/protocol-rf32-vb.md), [release notes](docs/RELEASE_NOTES_v0.1.0.md), and [contributing](CONTRIBUTING.md).
